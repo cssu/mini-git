@@ -53,13 +53,13 @@ Each error ends with the next step after a semicolon, for example `local changes
 
 ## Boundary with Module 3
 
-Module 3 owns merge state. `add` asks it whether a path is part of a pending merge and tells it when the path has been resolved; a deleted path counts as resolved when it is listed as conflicted. `status` and `commit` read the unresolved list from the same state. Module 2 currently reads this through the private `_read_pending_merge()`.
+Module 3 owns merge state. `add` asks it whether a path is part of a pending merge and tells it when the path has been resolved; a deleted path counts as resolved when it is listed as conflicted. `status` and `commit` read the unresolved list from the same state. Module 2 reads it through Module 3's public `get_merge_status()`.
 
 ## Measured results
 
 The full tables, machine, and method are in `docs/performance.md`. On a generated repository of 3000 small files plus one 20000-line file (best of 5, Python 3.13.5, MacBook Air with Apple silicon), `status` and `diff` fell from about 0.12 s to about 0.066 s. A profile showed about 6000 `os.getcwd` calls from computing a relative path for every file. `walk_working_files()` now computes it once per folder. Every file is still read and hashed, nothing is cached, and the commands still write nothing. A 500-edit diff improved less (0.223 s to 0.166 s) because most of its time is the Myers diff.
 
-These numbers come from a Module 2 fixture, not the shared project benchmark in #47/#58. The benchmark script itself is not yet checked in; that is tracked for the final handoff.
+These numbers come from a Module 2 fixture, not the shared project benchmark in #47/#58. The benchmark is checked in as `scripts/benchmark_working_tree.py`.
 
 ## Tradeoffs
 
@@ -76,4 +76,4 @@ The second lesson was to measure before optimizing. The profile showed something
 
 ## What I would change next
 
-First, replace `_read_pending_merge()` with Module 3's public `get_merge_status()` so Module 2 no longer depends on a private method. Second, make `add` refuse, or warn about, a file that still contains conflict markers.
+Make `add` refuse, or warn about, a file that still contains conflict markers.
